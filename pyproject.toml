@@ -1,0 +1,18 @@
+[project]
+name = "hypothesis-p-analysis"
+version = "0.1.0"
+description = "Bulltrader v4 가설 #P 사전 분석 (코인별 급등/급락 캔들 구조)"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "plotly>=5.20",
+    "kaleido>=0.2.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]

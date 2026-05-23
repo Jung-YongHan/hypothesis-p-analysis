@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# 데이터/산출물은 소스 관리 제외
+data/*.csv
+output/**/*
+!output/.gitkeep
+!data/.gitkeep
