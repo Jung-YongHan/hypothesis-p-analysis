@@ -33,3 +33,39 @@ python -m src.phase1a_a_distribution
 
 - `summary.csv` — 코인 × 캔들 × Train/Test 기술 통계 + 백분위
 - `hist_{coin}_{cdl_type}.html` / `.png` — 변화율 분포 히스토그램
+
+## Phase 1A-A 요약 뷰 (의사결정용)
+
+분포 분석이 끝난 뒤 의사결정용 5장 차트 + 핵심 발견 요약을 생성합니다.
+
+```bash
+uv run python -m src.phase1a_a_summary_views
+# 또는
+python -m src.phase1a_a_summary_views
+```
+
+### 산출물 (Layer 1/2/3)
+
+`output/phase1a_a_distribution/` 같은 폴더에 다음이 추가됩니다.
+
+**Layer 1 — 매트릭스 (한 화면 의사결정용)**
+
+- `matrix_p99_5.html` / `.png` — 코인×Split을 컬럼으로 한 p99.5 (상위 꼬리) 매트릭스
+- `matrix_p0_5.html` / `.png` — 같은 구조의 p0.5 (하위 꼬리) 매트릭스
+
+**Layer 2 — 코인별 꼬리 곡선**
+
+- `tail_curves_KRW-BTC.html` / `.png`
+- `tail_curves_KRW-ETH.html` / `.png`
+- `tail_curves_KRW-XRP.html` / `.png`
+
+각 차트에 p99.9 / p99.5 / p99 / p1 / p0.5 5개 라인, Train 실선 / Test 점선.
+
+**자동 핵심 발견 요약**
+
+- `key_findings.md` — 코인별 변동성 격차, 꼬리 두께 변화, Train/Test 편차, 첨도, 상승/하락 비대칭
+
+**Layer 3 — 상세 (필요 시)**
+
+- `summary.csv` — 24×2 raw 통계
+- `hist_{coin}_{cdl_type}.html` × 24 — 변화율 히스토그램 (개별 분포 확인용)
