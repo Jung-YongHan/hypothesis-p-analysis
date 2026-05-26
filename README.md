@@ -8,7 +8,7 @@
 
 - `KRW-{BTC,ETH,XRP}_{MINUTE_1,MINUTE_3,MINUTE_5,MINUTE_15,MINUTE_30,HOUR_1,HOUR_4,DAY}.csv`
 
-컬럼: `datetime, open, high, low, close, volume, market` (KST, 캔들 시작 시각 라벨)
+컬럼: `datetime, open, high, low, close, vol` (KST, 캔들 시작 시각 라벨, 거래량은 `vol`)
 
 ## 설치 & 실행
 
@@ -69,3 +69,24 @@ python -m src.phase1a_a_summary_views
 
 - `summary.csv` — 24×2 raw 통계
 - `hist_{coin}_{cdl_type}.html` × 24 — 변화율 히스토그램 (개별 분포 확인용)
+
+## Phase 1A-F (γ 트리거 미니 분석)
+
+기술 지표 트리거 (5분봉 + 15분봉 + 결합 11종) 의 "선행 진입" 정보가치를 검증합니다.
+
+```bash
+uv run python -m src.phase1a_f_trigger_gamma
+# 또는
+python -m src.phase1a_f_trigger_gamma
+```
+
+필요 데이터: `KRW-{BTC,ETH,XRP}_MINUTE_5.csv` (또는 `MINUTE_1.csv` 가 있으면 자동 리샘플),
+`MINUTE_15.csv` (없으면 자동 리샘플), `DAY.csv`.
+
+산출물 (`output/phase1a_f_trigger_gamma/`):
+
+- `trigger_efficiency.csv` — (코인 × 트리거 × 임계 × N) 의 발동수 / 수익률 / 무작위 baseline 대비 ratio
+- `precision_analysis.csv` — 1A-E v2 폭등일 대비 precision / recall
+- `lead_time_vs_d1.csv` — v4 D1 진입 신호 대비 lead time (선행 비율)
+- `distributions/*.html` — 코인 × 트리거 × N=60/240 히스토그램 (random baseline overlay)
+- `SUMMARY.md` — 코인별 Top 3 + N별 안정성 + 코인간 격차 + 결론
