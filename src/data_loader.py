@@ -1,21 +1,16 @@
-"""CSV 로드, 변화율 계산, Train/Test 분리 유틸."""
+"""CSV 로드, 변화율 계산, Cycle/Year 분할 유틸."""
 from __future__ import annotations
 import pandas as pd
 
 from .config import (
     DATA_DIR, CANDLE_SUFFIX, CANDLE_TIMEDELTA_SEC,
-    TRAIN_START, TRAIN_END, TEST_START, TEST_END,
+    ANALYSIS_START, ANALYSIS_END,
+    CYCLES,
 )
 
 
 def load_ohlcv(coin: str, cdl_type: int) -> pd.DataFrame:
-    """주어진 코인과 캔들 단위의 OHLCV CSV를 로드.
-
-    Returns
-    -------
-    pd.DataFrame
-        datetime 인덱스, [open, high, low, close, volume, market] 컬럼
-    """
+    """주어진 코인과 캔들 단위의 OHLCV CSV를 로드."""
     suffix = CANDLE_SUFFIX[cdl_type]
     fp = DATA_DIR / f"{coin}_{suffix}.csv"
     if not fp.exists():
@@ -26,12 +21,7 @@ def load_ohlcv(coin: str, cdl_type: int) -> pd.DataFrame:
 
 
 def compute_returns(df: pd.DataFrame, cdl_type: int) -> pd.Series:
-    """close-to-close 변화율 계산. 인접 row 시간차가 캔들 단위와 다른 경우 무효 처리.
-
-    결손 캔들이 row 자체가 빠진 형태이므로, 인접 timestamp gap이 발생한 곳에서는
-    변화율 계산이 오염됨 (예: 1분봉인데 30분 gap이 있으면 그 구간 변화율을 1분 변화율로
-    잘못 카운트). 따라서 정상 인접 row만 변화율을 유지하고 나머지는 NaN으로 마스킹.
-    """
+    """close-to-close 변화율 계산. 인접 row 시간차가 캔들 단위와 다른 경우 무효 처리."""
     expected_sec = CANDLE_TIMEDELTA_SEC[cdl_type]
     dt_sec = df.index.to_series().diff().dt.total_seconds()
     returns = df["close"].pct_change()
@@ -39,12 +29,31 @@ def compute_returns(df: pd.DataFrame, cdl_type: int) -> pd.Series:
     return returns.dropna().rename("ret")
 
 
-def split_train_test(s: pd.Series) -> tuple[pd.Series, pd.Series]:
-    """datetime-indexed Series를 Train/Test로 분리.
+def split_by_cycle(s: pd.Series) -> dict[str, pd.Series]:
+    """반감기 사이클별 분할 (Phase 1A-A용)."""
+    out: dict[str, pd.Series] = {}
+    for label, start, end in CYCLES:
+        out[label] = s.loc[pd.Timestamp(start):pd.Timestamp(end)]
+    return out
 
-    경계 정확성을 위해 문자열이 아닌 pd.Timestamp로 변환하여 비교.
-    Train END = 08:59:59, Test START = 09:00:00 (09:00:00 시각은 Test에만 포함).
+
+def split_by_year(s: pd.Series) -> dict[int, pd.Series]:
+    """연도별 분할 (Phase 1A-A-2용).
+
+    각 연도는 09:00 시작 / 다음해 09:00 직전 종료. ANALYSIS 범위 안에서만.
+    2017년은 11~12월만 포함된 부분 연도가 됨.
     """
-    train = s.loc[pd.Timestamp(TRAIN_START):pd.Timestamp(TRAIN_END)]
-    test  = s.loc[pd.Timestamp(TEST_START):pd.Timestamp(TEST_END)]
-    return train, test
+    start = pd.Timestamp(ANALYSIS_START)
+    end = pd.Timestamp(ANALYSIS_END)
+    out: dict[int, pd.Series] = {}
+    for y in range(start.year, end.year + 1):
+        y_start = pd.Timestamp(f"{y}-01-01 09:00:00")
+        y_end   = pd.Timestamp(f"{y + 1}-01-01 08:59:59")
+        y_start = max(y_start, start)
+        y_end   = min(y_end, end)
+        if y_start >= y_end:
+            continue
+        sub = s.loc[y_start:y_end]
+        if not sub.empty:
+            out[y] = sub
+    return out
